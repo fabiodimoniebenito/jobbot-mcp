@@ -1,0 +1,36 @@
+# Tests en cada push a main y en cada pull request. Solo comprueba: no publica ni usa secretos.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      # versiones fijas y hashes comprobados: lo que se instala es exactamente lo que se probó
+      - run: pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+      # jobbot va por git con el commit fijo de pyproject.toml (pip no comprueba hashes de un repo git); sus
+      # dependencias ya están en requirements.txt
+      - run: pip install --no-deps "$(python -c "import tomllib; d = tomllib.load(open('pyproject.toml', 'rb')); print(next(x for x in d['project']['dependencies'] if x.startswith('jobbot')))")"
+      - run: pip install --no-deps -e .
+      - run: python -m pip_audit --skip-editable
+      # sin red ni modelo: datos en una carpeta temporal y el modelo de la demo de jobbot
+      - run: python -m pytest -q
