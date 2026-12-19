@@ -1,0 +1,78 @@
+"""Cada herramienta llega a la función de la fachada que toca, con sus argumentos; y unas cuantas, de verdad sobre la
+base temporal con las ofertas de la demo."""
+import threading
+
+import pytest
+from jobbot.services import agente
+
+pytestmark = pytest.mark.anyio
+
+# herramienta -> (argumentos que manda el agente, argumentos que debe recibir la fachada)
+LLAMADAS = {
+    "estado": ({}, ((), {})),
+    "listar_ofertas": ({"q": "java", "limite": 5},
+                       ((), {"estado": None, "q": "java", "encaje": None, "activas": True, "orden": "encaje",
+                             "limite": 5, "desplazamiento": 0})),
+    "ver_oferta": ({"id": "abcd1234"}, (("abcd1234",), {})),
+    "para_enviar": ({}, ((), {"limite": 50, "desplazamiento": 0})),
+    "listar_busquedas": ({}, ((), {})),
+    "listar_empresas": ({}, ((), {})),
+    "listar_rondas": ({"etapa": "Seed"},
+                      ((), {"etapa": "Seed", "pais": None, "q": None, "descartadas": False, "limite": 20,
+                            "desplazamiento": 0})),
+    "ver_tarea": ({"tarea_id": 7}, ((7,), {})),
+    "ejecutar_busqueda": ({"busqueda_id": 3}, ((3,), {})),
+    "ejecutar_radar": ({}, ((), {})),
+    "ejecutar_empresa": ({"empresa_id": 4}, ((4,), {})),
+    "sincronizar_semilla": ({}, ((), {})),
+    "buscar_empleo_ronda": ({"ronda_id": "r-1"}, (("r-1",), {})),
+    "analizar_oferta": ({"id": "abcd1234"}, (("abcd1234",), {})),
+    "preparar_oferta": ({"id": "abcd1234"}, (("abcd1234",), {"forzar": False})),
+}
+
+# lo mínimo que cumple el esquema de salida de cada una
+RESPUESTAS = {
+    "estado": {}, "listar_busquedas": [], "listar_empresas": [], "listar_rondas": {"total": 0, "rondas": []},
+    "listar_ofertas": {"total": 0, "ofertas": []}, "para_enviar": {"total": 0, "ofertas": []},
+    "ver_tarea": {"id": 7, "tipo": "radar", "estado": "hecha", "progreso": 100, "mensajes": [], "resultado": None,
+                  "error": None},
+}
+
+
+@pytest.mark.parametrize("herramienta", sorted(LLAMADAS))
+async def test_cada_herramienta_llama_a_su_funcion(cliente, monkeypatch, herramienta):
+    llamadas = []
+    respuesta = RESPUESTAS.get(herramienta, {"tarea_id": 1})
+    if herramienta == "ver_oferta":
+        respuesta = agente.ver_oferta(agente.listar_ofertas(limite=1)["ofertas"][0]["id"])
+
+    def falsa(*args, **kwargs):
+        llamadas.append((args, kwargs))
+        return respuesta
+    monkeypatch.setattr(agente, herramienta, falsa)
+    argumentos, esperado = LLAMADAS[herramienta]
+    r = await cliente.call_tool(herramienta, argumentos)
+    assert not r.is_error, r.content
+    assert llamadas == [esperado]
+
+
+async def test_listar_y_ver_ofertas_de_verdad(cliente):
+    r = await cliente.call_tool("listar_ofertas", {"limite": 3})
+    pagina = r.structured_content
+    assert pagina["total"] > 0 and len(pagina["ofertas"]) == 3
+    detalle = (await cliente.call_tool("ver_oferta", {"id": pagina["ofertas"][0]["id"]})).structured_content
+    assert detalle["descripcion_no_confiable"].startswith("<oferta_no_confiable>")
+    assert (await cliente.call_tool("para_enviar", {})).structured_content["total"] >= 0
+
+
+async def test_una_tarea_se_sigue_con_ver_tarea(cliente, monkeypatch):
+    """La tarea vuelve al momento con su id; ver_tarea dice cuándo acaba."""
+    seguir = threading.Event()
+    monkeypatch.setattr(agente.radar, "ejecutar_activas", lambda informar: seguir.wait(5) and [])
+    monkeypatch.setattr(agente.radar, "ubicar", lambda informar: None)
+    tarea_id = (await cliente.call_tool("ejecutar_radar", {})).structured_content["tarea_id"]
+    assert (await cliente.call_tool("ver_tarea", {"tarea_id": tarea_id})).structured_content["estado"] == "en_curso"
+    seguir.set()
+    from jobbot.services import tareas
+    tareas.esperar(tarea_id, 5)
+    assert (await cliente.call_tool("ver_tarea", {"tarea_id": tarea_id})).structured_content["estado"] == "hecha"

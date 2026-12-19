@@ -1,0 +1,32 @@
+# Servidor MCP de jobbot (D90, D92). Las dependencias directas viven aquí: requirements.txt se genera desde este
+# archivo con versiones fijas y hashes (D85 de jobbot), sin jobbot (va por git y se instala aparte con --no-deps):
+#   py -m uv pip compile pyproject.toml --universal --python-version 3.13 --generate-hashes --no-emit-package jobbot -o requirements.txt
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jobbot-mcp"
+version = "0.1.0"
+description = "Servidor MCP de jobbot: ofertas, radar y CV y carta que no mienten, desde tu agente. Nunca envía."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+dependencies = [
+    "mcp>=2.4,<3",
+    # hasta que jobbot esté en PyPI (M3): el commit de jobbot-AI con el contrato que conoce este servidor
+    "jobbot @ git+https://github.com/fabiodimoniebenito/jobbot-AI@edfc0f4f91bc3479664edae0eb2138a9bf48f534",
+]
+
+[project.scripts]
+jobbot-mcp = "jobbot_mcp.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/fabiodimoniebenito/jobbot-mcp"
+
+[tool.setuptools.packages.find]
+include = ["jobbot_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

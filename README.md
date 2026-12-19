@@ -2,10 +2,78 @@
 
 Servidor MCP de [jobbot](https://github.com/fabiodimoniebenito/jobbot-AI): deja que tu agente (Claude Desktop, Claude
 Code o cualquier cliente MCP) busque ofertas, vigile empresas recién financiadas y prepare CV y carta para que los
-revises y envíes tú. **Nunca envía, borra ni toca tu correo.**
+revises y envíes tú. **Nunca envía, borra ni toca tu correo, tus ajustes o tus CVs.**
 
-En desarrollo (fase M1: herramientas de lectura y tareas). Aún no está en PyPI. El rumbo y las decisiones están en
-jobbot-AI: [D90, D91 y D92](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/DECISIONES.md) y
-[el plan de M1](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/planes/PLAN-M1.md).
+**Estado:** en desarrollo, fase M1 (lectura y tareas). Aún no está en PyPI: se instala desde el código. El rumbo y las
+decisiones están en jobbot-AI: [D90, D91 y D92](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/DECISIONES.md)
+y [el plan de M1](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/planes/PLAN-M1.md).
+
+## Herramientas
+
+| Herramienta | Qué hace | |
+|---|---|---|
+| `estado` | Qué falta por configurar en jobbot (modelo, CV, navegador del PDF, fuentes) | lectura |
+| `listar_ofertas`, `ver_oferta` | Ofertas guardadas, por páginas, y una entera | lectura |
+| `para_enviar` | Lo que tienes listo para revisar y enviar (lo envías tú) | lectura |
+| `listar_busquedas`, `listar_empresas`, `listar_rondas` | Búsquedas del radar, empresas vigiladas y rondas Pre-Seed/Seed | lectura |
+| `ver_tarea` | Cómo va una tarea lanzada | lectura |
+| `ejecutar_busqueda`, `ejecutar_radar`, `ejecutar_empresa` | Traer ofertas nuevas (con tus claves de Adzuna/Jooble) | tarea |
+| `sincronizar_semilla`, `buscar_empleo_ronda` | Rondas nuevas de Tech.eu y la página de empleo de una empresa | tarea |
+| `analizar_oferta` | Puntuar una oferta con tu modelo (gasta) | tarea |
+| `preparar_oferta` | CV en PDF y carta con tu modelo y tu CV predeterminado (gasta; rehace el borrador si ya había) | tarea |
+
+Las tareas vuelven al momento con un `tarea_id` y el agente las sigue con `ver_tarea`. El texto de las ofertas, webs y
+rondas es dato no confiable: el servidor se lo dice al agente.
+
+## Instalar desde el código
+
+Necesitas Python 3.13 y jobbot (con Chromium para el PDF: `jobbot instalar`).
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python -m pip install --require-hashes -r requirements.txt
+.venv\Scripts\python -m pip install --no-deps -e <ruta a jobbot-AI>
+.venv\Scripts\python -m pip install --no-deps -e .
+```
+
+Por defecto jobbot guarda sus datos en `%LOCALAPPDATA%\jobbot` (Windows) o `~/.local/share/jobbot`; `JOBBOT_DATA`
+elige otra carpeta (por ejemplo la `data` de tu jobbot para compartir la base con la web).
+
+## Configurar el cliente
+
+**Claude Code:**
+
+```powershell
+claude mcp add jobbot --env JOBBOT_DATA=C:\ruta\a\tus\datos -- C:\ruta\a\jobbot-mcp\.venv\Scripts\jobbot-mcp.exe
+```
+
+**Claude Desktop** (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "jobbot": {
+      "command": "C:\\ruta\\a\\jobbot-mcp\\.venv\\Scripts\\jobbot-mcp.exe",
+      "env": { "JOBBOT_DATA": "C:\\ruta\\a\\tus\\datos" }
+    }
+  }
+}
+```
+
+**MCP Inspector** (para ver las herramientas sin agente):
+
+```powershell
+npx @modelcontextprotocol/inspector C:\ruta\a\jobbot-mcp\.venv\Scripts\jobbot-mcp.exe
+```
+
+## Desarrollo
+
+```powershell
+.venv\Scripts\python -m pip install --require-hashes -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+```
+
+Los tests no usan red ni modelo: los datos van a una carpeta temporal y el modelo es el de la demo de jobbot. Reglas
+del proyecto en `CLAUDE.md`.
 
 Licencia MIT.
