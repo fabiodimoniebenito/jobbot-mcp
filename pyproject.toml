@@ -16,7 +16,7 @@ requires-python = ">=3.13"
 dependencies = [
     "mcp>=2.4,<3",
     # hasta que jobbot esté en PyPI (M3): el commit de jobbot-AI con el contrato que conoce este servidor
-    "jobbot @ git+https://github.com/fabiodimoniebenito/jobbot-AI@edfc0f4f91bc3479664edae0eb2138a9bf48f534",
+    "jobbot @ git+https://github.com/fabiodimoniebenito/jobbot-AI@4779af6a4649991710f0e80fd70fc713b40e7fcc",
 ]
 
 [project.scripts]
