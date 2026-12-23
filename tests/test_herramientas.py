@@ -1,15 +1,19 @@
-"""La lista cerrada de herramientas de M1 (D92) y sus anotaciones: lo que el agente puede hacer, y nada más."""
+"""La lista cerrada de herramientas (D92, D93) y sus anotaciones: lo que el agente puede hacer, y nada más."""
 import re
 
 import pytest
 
 LECTURA = {"estado", "listar_ofertas", "ver_oferta", "para_enviar", "listar_busquedas", "listar_empresas",
-           "listar_rondas", "ver_tarea"}
+           "listar_rondas", "ver_tarea", "contexto_puntuacion"}
+LECTURA_RED = {"contexto_adaptacion"}  # mira si la oferta sigue publicada
+GUARDAN = {"guardar_puntuacion"}  # escribe en la base, sin red
 TAREAS = {"ejecutar_busqueda", "ejecutar_radar", "ejecutar_empresa", "sincronizar_semilla", "buscar_empleo_ronda",
           "analizar_oferta"}
-REHACEN = {"preparar_oferta"}
+REHACEN = {"preparar_oferta", "guardar_adaptacion"}
+CON_MODELO = {"analizar_oferta", "preparar_oferta"}
 # las que devuelven texto que viene de fuera: su descripción tiene que avisar
-CON_DATOS_DE_FUERA = {"listar_ofertas", "ver_oferta", "para_enviar", "listar_empresas", "listar_rondas", "ver_tarea"}
+CON_DATOS_DE_FUERA = {"listar_ofertas", "ver_oferta", "para_enviar", "listar_empresas", "listar_rondas", "ver_tarea",
+                      "contexto_puntuacion", "guardar_puntuacion", "contexto_adaptacion", "guardar_adaptacion"}
 # D73, D90: nada que envíe, borre o toque correo, ajustes o CVs
 PROHIBIDO = re.compile(r"enviar|enviada|borrar|gmail|ajuste|cv|sync|send|scan|maestro|cancelar")
 
@@ -21,7 +25,7 @@ async def _herramientas(cliente) -> dict:
 
 
 async def test_lista_cerrada(cliente):
-    assert set(await _herramientas(cliente)) == LECTURA | TAREAS | REHACEN
+    assert set(await _herramientas(cliente)) == LECTURA | LECTURA_RED | GUARDAN | TAREAS | REHACEN
 
 
 async def test_ningun_nombre_prohibido(cliente):
@@ -32,10 +36,9 @@ async def test_ningun_nombre_prohibido(cliente):
 async def test_anotaciones(cliente):
     for nombre, h in (await _herramientas(cliente)).items():
         a = h.annotations
-        if nombre in LECTURA:
-            assert a.read_only_hint is True, nombre
-        else:
-            assert a.read_only_hint is False and a.open_world_hint is True, nombre
+        assert a.read_only_hint is (nombre in LECTURA | LECTURA_RED), nombre
+        assert a.open_world_hint is (nombre not in LECTURA | GUARDAN), nombre
+        if not a.read_only_hint:
             assert a.destructive_hint is (nombre in REHACEN), nombre
 
 
@@ -48,13 +51,14 @@ async def test_las_que_devuelven_texto_de_fuera_avisan(cliente):
 
 async def test_tareas_dicen_como_seguirlas_y_lo_que_gastan(cliente):
     herramientas = await _herramientas(cliente)
-    for nombre in TAREAS | REHACEN:
+    for nombre in TAREAS | {"preparar_oferta"}:
         assert "ver_tarea" in herramientas[nombre].description, nombre
-    for nombre in ("analizar_oferta", "preparar_oferta"):
-        assert "GASTA" in herramientas[nombre].description, nombre
+    for nombre, h in herramientas.items():
+        assert ("GASTA" in h.description) is (nombre in CON_MODELO), nombre
 
 
 async def test_preparar_sin_cv_id(cliente):
-    """Hasta M2 no hay herramientas de CVs: siempre con el CV predeterminado."""
-    esquema = (await _herramientas(cliente))["preparar_oferta"].input_schema
-    assert set(esquema["properties"]) == {"id", "forzar"}
+    """Hasta que haya herramientas de CVs, siempre con el CV predeterminado."""
+    herramientas = await _herramientas(cliente)
+    for nombre in ("preparar_oferta", "contexto_adaptacion"):
+        assert set(herramientas[nombre].input_schema["properties"]) == {"id", "forzar"}, nombre

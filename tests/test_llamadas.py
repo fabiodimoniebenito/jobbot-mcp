@@ -28,6 +28,14 @@ LLAMADAS = {
     "buscar_empleo_ronda": ({"ronda_id": "r-1"}, (("r-1",), {})),
     "analizar_oferta": ({"id": "abcd1234"}, (("abcd1234",), {})),
     "preparar_oferta": ({"id": "abcd1234"}, (("abcd1234",), {"forzar": False})),
+    "contexto_puntuacion": ({"id": "abcd1234"}, (("abcd1234",), {})),
+    "guardar_puntuacion": ({"id": "abcd1234", "puntuacion": 80, "motivo": "Encaja."},
+                           (("abcd1234", 80, "Encaja."), {"anios_requeridos": None, "seniority": "unknown"})),
+    "contexto_adaptacion": ({"id": "abcd1234"}, (("abcd1234",), {"forzar": False})),
+    "guardar_adaptacion": ({"id": "abcd1234", "cv_id": 1, "perfil_cierre": "Fin.", "competencias": ["Java"],
+                            "adyacentes": [], "carta": "Hola."},
+                           (("abcd1234", 1, "Fin.", ["Java"], [], "Hola."),
+                            {"huecos": None, "avisos": None, "forzar": False})),
 }
 
 # lo mínimo que cumple el esquema de salida de cada una
@@ -43,8 +51,18 @@ RESPUESTAS = {
 async def test_cada_herramienta_llama_a_su_funcion(cliente, monkeypatch, herramienta):
     llamadas = []
     respuesta = RESPUESTAS.get(herramienta, {"tarea_id": 1})
-    if herramienta == "ver_oferta":
-        respuesta = agente.ver_oferta(agente.listar_ofertas(limite=1)["ofertas"][0]["id"])
+    if herramienta in ("ver_oferta", "guardar_puntuacion", "guardar_adaptacion", "contexto_puntuacion",
+                       "contexto_adaptacion"):
+        resumen = agente.listar_ofertas(limite=1)["ofertas"][0]
+        oferta = agente.ver_oferta(resumen["id"])
+        contexto = {"oferta": resumen, "cv_id": 1, "mensaje": "", "formato": {}}
+        respuesta = {
+            "guardar_adaptacion": {"oferta": oferta, "competencias": [], "adyacentes": [], "descartadas": [],
+                                   "cierre_aceptado": True},
+            "contexto_puntuacion": {**contexto, "reglas": ""},
+            "contexto_adaptacion": {**contexto, "idioma_cv": "es", "cv": {}, "reglas_cv": "", "reglas_carta": "",
+                                    "avisos": []},
+        }.get(herramienta, oferta)
 
     def falsa(*args, **kwargs):
         llamadas.append((args, kwargs))

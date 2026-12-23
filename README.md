@@ -4,8 +4,9 @@ Servidor MCP de [jobbot](https://github.com/fabiodimoniebenito/jobbot-AI): deja 
 Code o cualquier cliente MCP) busque ofertas, vigile empresas recién financiadas y prepare CV y carta para que los
 revises y envíes tú. **Nunca envía, borra ni toca tu correo, tus ajustes o tus CVs.**
 
-**Estado:** en desarrollo, fase M1 (lectura y tareas). Aún no está en PyPI: se instala desde el código. El rumbo y las
-decisiones están en jobbot-AI: [D90, D91 y D92](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/DECISIONES.md)
+**Estado:** en desarrollo, fases M1 (lectura y tareas) y D93 (puntúa y redacta tu agente). Aún no está en PyPI:
+se instala desde el código. El rumbo y las
+decisiones están en jobbot-AI: [D90 a D93](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/DECISIONES.md)
 y [el plan de M1](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/planes/PLAN-M1.md).
 
 ## Herramientas
@@ -19,11 +20,24 @@ y [el plan de M1](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs
 | `ver_tarea` | Cómo va una tarea lanzada | lectura |
 | `ejecutar_busqueda`, `ejecutar_radar`, `ejecutar_empresa` | Traer ofertas nuevas (con tus claves de Adzuna/Jooble) | tarea |
 | `sincronizar_semilla`, `buscar_empleo_ronda` | Rondas nuevas de Tech.eu y la página de empleo de una empresa | tarea |
-| `analizar_oferta` | Puntuar una oferta con tu modelo (gasta) | tarea |
-| `preparar_oferta` | CV en PDF y carta con tu modelo y tu CV predeterminado (gasta; rehace el borrador si ya había) | tarea |
+| `contexto_puntuacion` | Las reglas, tu perfil y la oferta, para que la puntúe tu agente | lectura |
+| `guardar_puntuacion` | Guardar esa nota; jobbot aplica su filtro y tu umbral | guarda |
+| `contexto_adaptacion` | Tu CV, las reglas y la oferta, para que tu agente redacte (mira si sigue publicada) | lectura |
+| `guardar_adaptacion` | Validar lo redactado contra tu CV y hacer el PDF (rehace el borrador si ya había) | guarda |
+| `analizar_oferta` | Puntuar una oferta con el modelo de jobbot (gasta) | tarea |
+| `preparar_oferta` | CV en PDF y carta con el modelo de jobbot y tu CV predeterminado (gasta; rehace el borrador si ya había) | tarea |
 
 Las tareas vuelven al momento con un `tarea_id` y el agente las sigue con `ver_tarea`. El texto de las ofertas, webs y
 rondas es dato no confiable: el servidor se lo dice al agente.
+
+## Puntuar y preparar con tu suscripción
+
+Por defecto puntúa y redacta tu agente, con la suscripción que ya pagas: no hace falta clave de API ni Ollama. jobbot
+pone las reglas, quita del CV las competencias que no tienes y aplica tu filtro. La carta no se comprueba dato a dato:
+revísala antes de enviarla.
+
+En Claude Code hay dos atajos: `/mcp__jobbot__analizar <id>` y `/mcp__jobbot__preparar <id>`. `analizar_oferta` y
+`preparar_oferta` usan el modelo configurado en jobbot y lo gastan: solo si se lo pides.
 
 ## Instalar desde el código
 

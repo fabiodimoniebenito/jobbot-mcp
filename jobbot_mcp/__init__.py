@@ -7,4 +7,4 @@ except PackageNotFoundError:  # sin instalar (p. ej. desde el código sin `pip i
     __version__ = "0.0.0"
 
 # El contrato de la fachada que conoce este servidor (`agente.VERSION_CONTRATO`): si jobbot trae otro, no arranca
-CONTRATO = 1
+CONTRATO = 2
