@@ -1,4 +1,4 @@
-"""La lista cerrada de herramientas (D92, D93) y sus anotaciones: lo que el agente puede hacer, y nada más."""
+"""La lista cerrada de herramientas (D92-D94) y sus anotaciones: lo que el agente puede hacer, y nada más."""
 import re
 
 import pytest
@@ -6,14 +6,19 @@ import pytest
 LECTURA = {"estado", "listar_ofertas", "ver_oferta", "para_enviar", "listar_busquedas", "listar_empresas",
            "listar_rondas", "ver_tarea", "contexto_puntuacion"}
 LECTURA_RED = {"contexto_adaptacion"}  # mira si la oferta sigue publicada
-GUARDAN = {"guardar_puntuacion"}  # escribe en la base, sin red
+# escriben en la base, sin red; se puede deshacer
+GUARDAN = {"guardar_puntuacion", "crear_busqueda", "pausar_busqueda", "vigilar_empresa", "pausar_empresa",
+           "descartar_ronda", "recuperar_ronda", "recuperar_oferta"}
+# escriben en la base, sin red, y se pierde algo del usuario
+SUSTITUYEN = {"editar_busqueda", "filtrar_empresa", "quitar_filtro_empresa", "vigilar_ronda", "descartar_oferta"}
 TAREAS = {"ejecutar_busqueda", "ejecutar_radar", "ejecutar_empresa", "sincronizar_semilla", "buscar_empleo_ronda",
           "analizar_oferta"}
 REHACEN = {"preparar_oferta", "guardar_adaptacion"}
 CON_MODELO = {"analizar_oferta", "preparar_oferta"}
 # las que devuelven texto que viene de fuera: su descripción tiene que avisar
 CON_DATOS_DE_FUERA = {"listar_ofertas", "ver_oferta", "para_enviar", "listar_empresas", "listar_rondas", "ver_tarea",
-                      "contexto_puntuacion", "guardar_puntuacion", "contexto_adaptacion", "guardar_adaptacion"}
+                      "contexto_puntuacion", "guardar_puntuacion", "contexto_adaptacion", "guardar_adaptacion",
+                      "listar_busquedas"} | SUSTITUYEN | (GUARDAN - {"crear_busqueda"})
 # D73, D90: nada que envíe, borre o toque correo, ajustes o CVs
 PROHIBIDO = re.compile(r"enviar|enviada|borrar|gmail|ajuste|cv|sync|send|scan|maestro|cancelar")
 
@@ -25,7 +30,7 @@ async def _herramientas(cliente) -> dict:
 
 
 async def test_lista_cerrada(cliente):
-    assert set(await _herramientas(cliente)) == LECTURA | LECTURA_RED | GUARDAN | TAREAS | REHACEN
+    assert set(await _herramientas(cliente)) == LECTURA | LECTURA_RED | GUARDAN | SUSTITUYEN | TAREAS | REHACEN
 
 
 async def test_ningun_nombre_prohibido(cliente):
@@ -37,9 +42,9 @@ async def test_anotaciones(cliente):
     for nombre, h in (await _herramientas(cliente)).items():
         a = h.annotations
         assert a.read_only_hint is (nombre in LECTURA | LECTURA_RED), nombre
-        assert a.open_world_hint is (nombre not in LECTURA | GUARDAN), nombre
+        assert a.open_world_hint is (nombre not in LECTURA | GUARDAN | SUSTITUYEN), nombre
         if not a.read_only_hint:
-            assert a.destructive_hint is (nombre in REHACEN), nombre
+            assert a.destructive_hint is (nombre in REHACEN | SUSTITUYEN), nombre
 
 
 async def test_las_que_devuelven_texto_de_fuera_avisan(cliente):
