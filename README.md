@@ -4,8 +4,8 @@ Servidor MCP de [jobbot](https://github.com/fabiodimoniebenito/jobbot-AI): deja 
 Code o cualquier cliente MCP) busque ofertas, vigile empresas recién financiadas y prepare CV y carta para que los
 revises y envíes tú. **Nunca envía, borra ni toca tu correo, tus ajustes o el contenido de tus CVs.**
 
-**Estado:** en preparación para PyPI (fase M3); mientras no esté publicado, se instala desde el código. El rumbo y las
-decisiones están en jobbot-AI: [D90 a D96](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/DECISIONES.md)
+**Estado:** primera versión publicada, en beta. El rumbo y las decisiones están en jobbot-AI:
+[D90 a D96](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/DECISIONES.md)
 y [el plan de M3](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/planes/PLAN-M3.md).
 
 ## Instalar
@@ -43,6 +43,9 @@ El paquete ya lleva dentro el código de jobbot: no hay que instalar nada más.
      }
    }
    ```
+
+   Si Claude Desktop estaba abierto, ciérralo del todo (también desde el icono junto al reloj) y ábrelo otra vez: hasta
+   entonces no ve ni `uvx` ni el servidor.
 
 4. Dale a tu agente la ruta de tu CV para darlo de alta, revísalo y confírmalo.
 

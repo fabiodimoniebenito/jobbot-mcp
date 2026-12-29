@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jobbot-mcp"
-version = "0.1.0rc1"  # la misma que la etiqueta que lo publica (D96)
+version = "0.1.0"  # la misma que la etiqueta que lo publica (D96)
 description = "Servidor MCP de jobbot: ofertas, radar y CV y carta que no mienten, desde tu agente. Nunca envía."
 readme = "README.md"
 license = "MIT"
