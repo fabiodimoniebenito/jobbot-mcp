@@ -1,22 +1,37 @@
 # Servidor MCP de jobbot (D90, D92). Las dependencias directas viven aquí: requirements.txt se genera desde este
-# archivo con versiones fijas y hashes (D85 de jobbot), sin jobbot (va por git y se instala aparte con --no-deps):
-#   py -m uv pip compile pyproject.toml --universal --python-version 3.13 --generate-hashes --no-emit-package jobbot -o requirements.txt
+# archivo con versiones fijas y hashes (D85 de jobbot):
+#   py -m uv pip compile pyproject.toml --universal --python-version 3.13 --generate-hashes -o requirements.txt
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "jobbot-mcp"
-version = "0.1.0"
+version = "0.1.0rc1"  # la misma que la etiqueta que lo publica (D96)
 description = "Servidor MCP de jobbot: ofertas, radar y CV y carta que no mienten, desde tu agente. Nunca envía."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: Spanish",
+    "Programming Language :: Python :: 3.13",
+]
 dependencies = [
     "mcp>=2.4,<3",
-    # hasta que jobbot esté en PyPI (M3): el commit de jobbot-AI con el contrato que conoce este servidor
-    "jobbot @ git+https://github.com/fabiodimoniebenito/jobbot-AI@e6aa17fecbb4febd99f95a61ae5a73de6b5b49ca",
+    # las de jobbot, iguales que en su pyproject.toml: no está en PyPI y su código va dentro del paquete (D96).
+    # .github/paquete.py comprueba que coinciden
+    "anthropic>=2.21.0,<3",
+    "cryptography>=51.0.1,<52",
+    "jinja2>=3.1.6,<4",
+    "playwright==1.66.1",
+    "pypdf>=7.4.0,<8",
+    "pillow>=13.0.0,<14",
+    "pypdfium2>=5.15.2,<6",
+    "python-dotenv>=1.2.4,<2",
+    "requests>=2.34.2,<3",
 ]
 
 [project.scripts]
@@ -24,9 +39,18 @@ jobbot-mcp = "jobbot_mcp.__main__:main"
 
 [project.urls]
 Repository = "https://github.com/fabiodimoniebenito/jobbot-mcp"
+Issues = "https://github.com/fabiodimoniebenito/jobbot-mcp/issues"
+
+# el commit de jobbot-AI con el contrato que conoce este servidor: el que se instala en el CI y el que va en el paquete
+[tool.jobbot-mcp]
+jobbot = { git = "https://github.com/fabiodimoniebenito/jobbot-AI", commit = "2de4efc6fae8f35c6645ed9e95c51856cbdb55ca" }
 
 [tool.setuptools.packages.find]
-include = ["jobbot_mcp*"]
+# jobbot solo está al construir el paquete: .github/paquete.py lo copia en una carpeta temporal
+include = ["jobbot_mcp*", "jobbot", "jobbot.*"]
+
+[tool.setuptools.package-data]
+jobbot = ["plantilla/cv.css", "plantilla/cv.html.j2", "datos_demo/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

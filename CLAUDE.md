@@ -3,15 +3,22 @@
 Servidor MCP (stdio) de jobbot: cada herramienta es **una llamada** a la fachada `jobbot.services.agente` del paquete
 `jobbot` (repo [jobbot-AI](https://github.com/fabiodimoniebenito/jobbot-AI)). Toda la lógica vive en jobbot; aquí solo
 se declaran las herramientas, sus descripciones y anotaciones, se traducen los errores y se arranca el servidor.
-Rumbo y decisiones en jobbot-AI: `docs/DECISIONES.md` (D90, D91, D92) y `docs/planes/PLAN-M<n>.md` (un plan por fase).
+Rumbo y decisiones en jobbot-AI: `docs/DECISIONES.md` (D90 a D96) y `docs/planes/PLAN-M<n>.md` (un plan por fase).
 
 ## Comandos (Windows; usar `py`)
 - Desarrollo: `py -m pip install -e E:\jobbot` y `py -m pip install -e . -r requirements-dev.txt`.
 - Tests (sin red ni modelo): `py -m pytest`. Usan una carpeta de datos temporal (`JOBBOT_DATA`).
 - Dependencias (D85 de jobbot): las directas en `pyproject.toml` y `requirements-dev.in`; los `.txt` se generan con
   `py -m uv pip compile … --generate-hashes` (comando exacto en la cabecera de cada archivo) y no se editan a mano.
-  jobbot va por git con un commit fijo y se instala aparte con `--no-deps` (pip no comprueba hashes de un repo git).
+  jobbot no está en PyPI (D96): en desarrollo y CI se instala aparte con `--no-deps`, desde el commit fijo de
+  `[tool.jobbot-mcp]` (`python .github/paquete.py --jobbot`). Sus dependencias se repiten en `pyproject.toml` y tienen que
+  ser las mismas: al mover el commit, revisarlas y regenerar los `.txt`.
   `py -m pip_audit --skip-editable` limpio.
+- Paquete (D96): `python .github/paquete.py <carpeta vacía>` lo construye con el código de jobbot dentro (sin su web) y
+  comprueba qué lleva. `publicar.yml` lo publica al subir una etiqueta igual a la versión: `vX.Y.ZrcN` a TestPyPI y
+  `vX.Y.Z` a PyPI. Nunca subir una etiqueta sin permiso: una versión publicada no se puede reemplazar.
+- En la terminal, para la persona: `jobbot-mcp instalar [--si]` y `jobbot-mcp cvs [borrar <id>]`; ningún otro comando de
+  jobbot (`test_arranque.py`).
 - Arrancar a mano: `jobbot-mcp` (o `py -m jobbot_mcp`). Para probar, siempre con
   `JOBBOT_DATA=E:\jobbot\data\prueba` y `CV_FILE=E:\jobbot\jobbot\datos_demo\cv_demo.json`.
 
