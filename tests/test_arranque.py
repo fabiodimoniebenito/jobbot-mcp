@@ -7,6 +7,7 @@ import pytest
 from jobbot.services import agente
 
 from jobbot_mcp import CONTRATO
+from jobbot_mcp import __main__ as arranque
 from jobbot_mcp.__main__ import preparar
 
 
@@ -66,3 +67,19 @@ async def test_un_print_mientras_sirve_no_rompe_el_protocolo(ofertas_demo, tmp_p
     async with Client(servidor) as c:
         assert (await c.call_tool("grita", {})).content[0].text == "sigo"
         assert not (await c.call_tool("listar_ofertas", {"limite": 1})).is_error
+
+
+def test_la_terminal_solo_ofrece_instalar_y_los_cvs(monkeypatch):
+    """Órdenes fijas (D96): no es una puerta a los demás comandos de jobbot (review envía, scan lee el correo)."""
+    ordenes = []
+    monkeypatch.setattr(arranque.subprocess, "run",
+                        lambda orden, **_: ordenes.append(orden[4:]) or arranque.subprocess.CompletedProcess(orden, 0))
+    monkeypatch.setattr(arranque, "preparar", lambda: pytest.fail("no tiene que arrancar el servidor"))
+    buenas = [["instalar"], ["instalar", "--si"], ["cvs"], ["cvs", "borrar", "2"]]
+    malas = [["review"], ["scan"], ["instalar", "review"], ["cvs", "borrar"], ["cvs", "borrar", "--help"], ["web"]]
+    for args in buenas + malas:
+        monkeypatch.setattr(sys, "argv", ["jobbot-mcp", *args])
+        with pytest.raises(SystemExit) as salida:
+            arranque.main()
+        assert salida.value.code == 0 if args in buenas else "Uso" in salida.value.code
+    assert ordenes == buenas

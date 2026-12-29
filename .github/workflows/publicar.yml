@@ -1,0 +1,74 @@
+# Publica jobbot-mcp, con jobbot dentro, al subir una etiqueta (D96): v0.1.0rc1 va solo a TestPyPI; v0.1.0, a PyPI. Sin claves guardadas:
+# PyPI se fía de este workflow (Trusted Publishing). El entorno `pypi` de GitHub pide la aprobación del autor.
+name: Publicar
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  construir:
+    name: Construir y comprobar el paquete
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0  # para saber si el commit está en main
+          persist-credentials: false
+      - name: El commit de la etiqueta tiene que estar en main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.13"
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - run: pip install --no-deps --no-build-isolation "$(python .github/paquete.py --jobbot)"
+      # la etiqueta va por variable, nunca escrita dentro del comando: su nombre lo elige quien la sube
+      - run: python .github/paquete.py dist "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # los trabajos que publican no ejecutan código del repositorio: solo suben lo ya construido
+  ensayo:
+    name: Publicar en TestPyPI
+    if: contains(github.ref_name, 'rc')
+    needs: construir
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publicar:
+    name: Publicar en PyPI
+    if: "!contains(github.ref_name, 'rc')"
+    needs: construir
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

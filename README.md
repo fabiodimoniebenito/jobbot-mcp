@@ -4,11 +4,62 @@ Servidor MCP de [jobbot](https://github.com/fabiodimoniebenito/jobbot-AI): deja 
 Code o cualquier cliente MCP) busque ofertas, vigile empresas recién financiadas y prepare CV y carta para que los
 revises y envíes tú. **Nunca envía, borra ni toca tu correo, tus ajustes o el contenido de tus CVs.**
 
-**Estado:** en desarrollo, fases M1 (lectura y tareas) y M2 (puntúa y redacta tu agente, y gestiona
-búsquedas, empresas, rondas y CVs). Aún no está en PyPI:
-se instala desde el código. El rumbo y las
-decisiones están en jobbot-AI: [D90 a D95](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/DECISIONES.md)
-y [el plan de M2](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/planes/PLAN-M2.md).
+**Estado:** en preparación para PyPI (fase M3); mientras no esté publicado, se instala desde el código. El rumbo y las
+decisiones están en jobbot-AI: [D90 a D96](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/DECISIONES.md)
+y [el plan de M3](https://github.com/fabiodimoniebenito/jobbot-AI/blob/main/docs/planes/PLAN-M3.md).
+
+## Instalar
+
+Necesitas [uv](https://docs.astral.sh/uv/getting-started/installation/), que se encarga de Python y de las dependencias.
+El paquete ya lleva dentro el código de jobbot: no hay que instalar nada más.
+
+1. Descarga el navegador con el que se hace el PDF del CV (Chromium, unos 150 MB), en tu terminal:
+
+   ```powershell
+   uvx jobbot-mcp instalar
+   ```
+
+2. Elige una carpeta para tus datos y ponla siempre en `JOBBOT_DATA`. **En Windows, fuera de `AppData`:** Claude Desktop
+   guarda lo que se crea ahí en una carpeta suya, que se borra al desinstalarlo.
+
+3. Configura tu cliente.
+
+   **Claude Code:**
+
+   ```powershell
+   claude mcp add jobbot --env JOBBOT_DATA=C:\Users\tu-usuario\jobbot -- uvx jobbot-mcp
+   ```
+
+   **Claude Desktop** (`claude_desktop_config.json`):
+
+   ```json
+   {
+     "mcpServers": {
+       "jobbot": {
+         "command": "uvx",
+         "args": ["jobbot-mcp"],
+         "env": { "JOBBOT_DATA": "C:\\Users\\tu-usuario\\jobbot" }
+       }
+     }
+   }
+   ```
+
+4. Dale a tu agente la ruta de tu CV para darlo de alta, revísalo y confírmalo.
+
+Para buscar en Adzuna o Jooble añade sus claves (gratis) al mismo `env`: `ADZUNA_APP_ID` y `ADZUNA_APP_KEY`, o
+`JOOBLE_CLAVES` (`es:tu-clave,ie:otra-clave`). Vigilar empresas y las rondas no necesitan clave. Ese archivo guarda las
+claves sin cifrar: no lo compartas.
+
+**No marques «permitir siempre»** en `texto_de_archivo` ni en `confirmar_cv`: el primero lee archivos de tu equipo y el
+segundo da por bueno un CV en tu nombre.
+
+El agente no puede borrar nada. Para borrar un CV, en tu terminal y con la misma carpeta de datos:
+
+```powershell
+$env:JOBBOT_DATA = "C:\Users\tu-usuario\jobbot"
+uvx jobbot-mcp cvs
+uvx jobbot-mcp cvs borrar 2
+```
 
 ## Herramientas
 
@@ -51,42 +102,20 @@ con tus datos de contacto, pasa a la conversación con tu agente.
 En Claude Code hay dos atajos: `/mcp__jobbot__analizar <id>` y `/mcp__jobbot__preparar <id>`. `analizar_oferta` y
 `preparar_oferta` usan el modelo configurado en jobbot y lo gastan: solo si se lo pides.
 
-## Instalar desde el código
+## Desde el código
 
-Necesitas Python 3.13 y jobbot (con Chromium para el PDF: `jobbot instalar`).
+Necesitas Python 3.13 y una copia de jobbot-AI.
 
 ```powershell
 py -m venv .venv
 .venv\Scripts\python -m pip install --require-hashes -r requirements.txt
 .venv\Scripts\python -m pip install --no-deps -e <ruta a jobbot-AI>
 .venv\Scripts\python -m pip install --no-deps -e .
+.venv\Scripts\jobbot-mcp instalar
 ```
 
-Por defecto jobbot guarda sus datos en `%LOCALAPPDATA%\jobbot` (Windows) o `~/.local/share/jobbot`; `JOBBOT_DATA`
-elige otra carpeta (por ejemplo la `data` de tu jobbot para compartir la base con la web).
-
-## Configurar el cliente
-
-**Claude Code:**
-
-```powershell
-claude mcp add jobbot --env JOBBOT_DATA=C:\ruta\a\tus\datos -- C:\ruta\a\jobbot-mcp\.venv\Scripts\jobbot-mcp.exe
-```
-
-**Claude Desktop** (`claude_desktop_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "jobbot": {
-      "command": "C:\\ruta\\a\\jobbot-mcp\\.venv\\Scripts\\jobbot-mcp.exe",
-      "env": { "JOBBOT_DATA": "C:\\ruta\\a\\tus\\datos" }
-    }
-  }
-}
-```
-
-**MCP Inspector** (para ver las herramientas sin agente):
+En el cliente, el comando es `C:\ruta\a\jobbot-mcp\.venv\Scripts\jobbot-mcp.exe`. Con `JOBBOT_DATA` en la carpeta
+`data` de tu jobbot compartes la base con su web. Para ver las herramientas sin agente:
 
 ```powershell
 npx @modelcontextprotocol/inspector C:\ruta\a\jobbot-mcp\.venv\Scripts\jobbot-mcp.exe

@@ -8,3 +8,5 @@ build/
 data/
 # configuración local del agente
 .claude/settings.local.json
+# lo que construye .github/paquete.py
+dist/
