@@ -1,6 +1,7 @@
 """Las herramientas que escriben (D94), de verdad sobre la base temporal: qué cambian, qué se rechaza y que no salen a
 la red."""
 import socket
+import threading
 
 import pytest
 from jobbot.infra import pdf
@@ -108,3 +109,33 @@ async def test_el_tope_de_la_fachada_llega_al_agente(cliente, monkeypatch, tope,
     monkeypatch.setattr(agente, tope, 0)
     r = await cliente.call_tool(herramienta, argumentos)
     assert r.is_error and "el máximo desde el agente" in _texto(r)
+
+
+async def test_descartar_mientras_se_prepara_no_se_pierde(cliente, monkeypatch):
+    """La carta acaba guardando `pendiente` (D91): descartar a la vez se rechaza en vez de perderse sin avisar."""
+    from jobbot.services import tareas
+
+    monkeypatch.setattr(pdf, "chromium_disponible", lambda: True)
+    monkeypatch.setattr(pipeline, "render_cv", lambda ruta, *args: ruta.write_bytes(b"%PDF-1.4 prueba"))
+    monkeypatch.setattr(pipeline, "adaptar_cv", lambda cv, idioma, empresa, puesto, desc, carpeta:
+                        pipeline.aplicar_adaptacion(cv, {}, carpeta))
+    escribiendo, soltar = threading.Event(), threading.Event()
+
+    def carta_en_pausa(*args):
+        escribiendo.set()
+        assert soltar.wait(10)
+        return {"carta": "Hola.", "avisos": []}
+    monkeypatch.setattr(pipeline, "escribir_carta", carta_en_pausa)
+    ident = next(o["id"] for o in agente.listar_ofertas(limite=100)["ofertas"] if not o["tiene_borrador"])
+    tarea = (await _hacer(cliente, "preparar_oferta", id=ident, forzar=True))["tarea_id"]
+    try:
+        assert escribiendo.wait(10)
+        r = await cliente.call_tool("descartar_oferta", {"id": ident})
+        assert r.is_error and "ya se está preparando" in _texto(r)
+    finally:
+        soltar.set()
+        carta = tareas.esperar(tarea, 5)["resultado"]["tarea_carta"]
+        tareas.esperar(carta, 5)
+    assert agente.ver_oferta(ident)["estado"] == "pendiente"
+    await _hacer(cliente, "descartar_oferta", id=ident)
+    assert agente.ver_oferta(ident)["estado"].startswith("descartada")
