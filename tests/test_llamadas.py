@@ -36,6 +36,24 @@ LLAMADAS = {
                             "adyacentes": [], "carta": "Hola."},
                            (("abcd1234", 1, "Fin.", ["Java"], [], "Hola."),
                             {"huecos": None, "avisos": None, "forzar": False})),
+    "crear_busqueda": ({"nombre": "Java", "palabras": "java junior", "fuentes": ["jooble"]},
+                       (("Java", "java junior"), {"pais": "es", "lugar": None, "radio_km": None, "remoto": False,
+                                                  "fuentes": ["jooble"]})),
+    "editar_busqueda": ({"busqueda_id": 3, "lugar": ""},
+                        ((3,), {"nombre": None, "palabras": None, "pais": None, "lugar": "", "radio_km": None,
+                                "remoto": None, "fuentes": None})),
+    "pausar_busqueda": ({"busqueda_id": 3, "activa": False}, ((3, False), {})),
+    "vigilar_empresa": ({"url": "https://jobs.lever.co/acme"}, (("https://jobs.lever.co/acme",), {"nombre": None})),
+    "pausar_empresa": ({"empresa_id": 4, "activa": True}, ((4, True), {})),
+    "filtrar_empresa": ({"empresa_id": 4, "palabras": "java"},
+                        ((4,), {"palabras": "java", "pais": None, "remoto": False})),
+    "quitar_filtro_empresa": ({"empresa_id": 4}, ((4,), {})),
+    "vigilar_ronda": ({"ronda_id": "r-1", "pais": "es"},
+                      (("r-1",), {"palabras": None, "pais": "es", "remoto": False})),
+    "descartar_ronda": ({"ronda_id": "r-1"}, (("r-1",), {})),
+    "recuperar_ronda": ({"ronda_id": "r-1"}, (("r-1",), {})),
+    "descartar_oferta": ({"id": "abcd1234"}, (("abcd1234",), {})),
+    "recuperar_oferta": ({"id": "abcd1234"}, (("abcd1234",), {})),
 }
 
 # lo mínimo que cumple el esquema de salida de cada una
@@ -52,7 +70,7 @@ async def test_cada_herramienta_llama_a_su_funcion(cliente, monkeypatch, herrami
     llamadas = []
     respuesta = RESPUESTAS.get(herramienta, {"tarea_id": 1})
     if herramienta in ("ver_oferta", "guardar_puntuacion", "guardar_adaptacion", "contexto_puntuacion",
-                       "contexto_adaptacion"):
+                       "contexto_adaptacion", "descartar_oferta", "recuperar_oferta"):
         resumen = agente.listar_ofertas(limite=1)["ofertas"][0]
         oferta = agente.ver_oferta(resumen["id"])
         contexto = {"oferta": resumen, "cv_id": 1, "mensaje": "", "formato": {}}
